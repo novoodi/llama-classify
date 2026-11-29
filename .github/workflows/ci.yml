@@ -27,10 +27,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Setup Android SDK & NDK 29
-        uses: android-actions/setup-android@v3
-      - name: Install Android NDK & CMake
-        run: sdkmanager "ndk;29.0.13846066" "cmake;3.22.1"
+      - name: Ensure Ninja is installed
+        run: command -v ninja || (sudo apt-get update && sudo apt-get install -y ninja-build)
+      - name: Install Android SDK Platform 36 & NDK 29
+        run: |
+          ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          SDKMANAGER=$(command -v sdkmanager || ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.13846066"
       - name: Clone llama.cpp pinned commit
         run: |
           mkdir -p .build-cache
@@ -43,6 +49,15 @@ jobs:
             -DLLAMA_SRC="$PWD/.build-cache/llama-src" \
             -DJAVA_HOME="$JAVA_HOME"
           cmake --build .build-cache/build-linux --target llamaclassify lc_bench -j 4
+          python3 - <<'PY'
+          import ctypes
+          lib = ctypes.CDLL(".build-cache/build-linux/libllamaclassify.so")
+          lib.lc_last_error.argtypes = [ctypes.c_void_p]
+          lib.lc_last_error.restype = ctypes.c_char_p
+          err = lib.lc_last_error(None)
+          assert err is not None, "lc_last_error(None) returned None"
+          print("Smoke-checked libllamaclassify.so; lc_last_error(None) =", err)
+          PY
       - name: Build Android arm64-v8a & verify 16KB ELF alignment
         run: |
           NDK_DIR="$ANDROID_HOME/ndk/29.0.13846066"
@@ -59,7 +74,20 @@ jobs:
             -o kotlin/llamaclassify-android/src/main/jniLibs/arm64-v8a/libllamaclassify.so \
             .build-cache/build-android-arm64/libllamaclassify.so
           "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readobj" --program-headers \
-            kotlin/llamaclassify-android/src/main/jniLibs/arm64-v8a/libllamaclassify.so | grep -E "PT_LOAD|Alignment"
+            kotlin/llamaclassify-android/src/main/jniLibs/arm64-v8a/libllamaclassify.so | python3 -c '
+          import re, sys
+          txt = sys.stdin.read()
+          blocks = txt.split("ProgramHeader {")[1:]
+          pt_loads = [b for b in blocks if re.search(r"Type:\s+PT_LOAD", b)]
+          assert pt_loads, "No PT_LOAD segments found"
+          for idx, b in enumerate(pt_loads):
+              m = re.search(r"Alignment:\s+(0x[0-9a-fA-F]+|\d+)", b)
+              assert m, f"PT_LOAD[{idx}] missing Alignment:\n{b}"
+              align = int(m.group(1), 0)
+              print(f"PT_LOAD[{idx}] Alignment={align}")
+              assert align >= 16384 and align % 16384 == 0, f"PT_LOAD[{idx}] alignment {align} < 16384"
+          print(f"Verified {len(pt_loads)} PT_LOAD segments are >= 16KB aligned.")
+          '
       - name: Run Gradle JVM tests & Android Release AAR build
         working-directory: kotlin
         run: |

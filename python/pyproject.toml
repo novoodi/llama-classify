@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "llama-classify"
 version = "0.1.0"
 description = "Fast, private on-device text & conditional classification on llama.cpp with sparse readout and CoW prefix sharing"
-readme = "../README.md"
+readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 dependencies = [
