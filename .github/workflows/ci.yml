@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python package and test deps
+        run: pip install -e "./python[dev]"
+      - name: Run Python tests
+        run: pytest python/tests -v
+
+  native-linux-and-gradle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Setup Android SDK & NDK 29
+        uses: android-actions/setup-android@v3
+      - name: Install Android NDK & CMake
+        run: sdkmanager "ndk;29.0.13846066" "cmake;3.22.1"
+      - name: Clone llama.cpp pinned commit
+        run: |
+          mkdir -p .build-cache
+          git clone --filter=blob:none --no-checkout https://github.com/ggml-org/llama.cpp.git .build-cache/llama-src
+          git -C .build-cache/llama-src checkout 3ec4df42d9c1d4de896c886ebc65fad2e6e29fa4
+      - name: Build Linux x64 shared library & lc_bench
+        run: |
+          cmake -S native -B .build-cache/build-linux -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLLAMA_SRC="$PWD/.build-cache/llama-src" \
+            -DJAVA_HOME="$JAVA_HOME"
+          cmake --build .build-cache/build-linux --target llamaclassify lc_bench -j 4
+      - name: Build Android arm64-v8a & verify 16KB ELF alignment
+        run: |
+          NDK_DIR="$ANDROID_HOME/ndk/29.0.13846066"
+          cmake -S native -B .build-cache/build-android-arm64 -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_DIR/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-26 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DLLAMA_SRC="$PWD/.build-cache/llama-src" \
+            -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm
+          cmake --build .build-cache/build-android-arm64 --target llamaclassify -j 4
+          mkdir -p kotlin/llamaclassify-android/src/main/jniLibs/arm64-v8a
+          "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" \
+            -o kotlin/llamaclassify-android/src/main/jniLibs/arm64-v8a/libllamaclassify.so \
+            .build-cache/build-android-arm64/libllamaclassify.so
+          "$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readobj" --program-headers \
+            kotlin/llamaclassify-android/src/main/jniLibs/arm64-v8a/libllamaclassify.so | grep -E "PT_LOAD|Alignment"
+      - name: Run Gradle JVM tests & Android Release AAR build
+        working-directory: kotlin
+        run: |
+          chmod +x gradlew
+          ./gradlew test :llamaclassify-android:assembleRelease --no-daemon

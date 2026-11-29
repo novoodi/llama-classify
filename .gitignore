@@ -1,0 +1,35 @@
+# Build & cache artifacts
+.build-cache/
+build*/
+dist/
+
+# Model weights, binaries & temporary test artifacts
+*.gguf
+*.safetensors
+*.pt
+*.npz
+*.so
+*.dll
+*.dylib
+*.lib
+*.exp
+*.pdb
+*.exe
+
+# Kotlin / Gradle
+kotlin/.gradle/
+kotlin/local.properties
+kotlin/**/build/
+kotlin/llamaclassify-android/src/main/jniLibs/
+
+# Python
+**/__pycache__/
+**/*.egg-info/
+.pytest_cache/
+.venv/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

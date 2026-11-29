@@ -1,0 +1,30 @@
+{
+  "agree": 60,
+  "buffers": {
+    "compute_bytes": 515920363,
+    "kv_recurrent_bytes": 12582912,
+    "model_bytes": 618785669,
+    "output_bytes": 996147
+  },
+  "command": "parity",
+  "flips": [],
+  "head": "kev-v3.lchd",
+  "ids_checked": 60,
+  "ids_match": 60,
+  "load_ms": 423.9680000022054,
+  "max_logit_diff": null,
+  "max_prob_diff": 0.09692960977554321,
+  "mean_ms_per_row": 339.33150169493285,
+  "mean_prob_diff": 0.002386232581602599,
+  "median_ms_per_row": 283.2110999971628,
+  "mode": "baseline",
+  "model": "kev-notif-v3-Q6_K.gguf",
+  "prefix_cache_hits": 0,
+  "prefix_cache_misses": 0,
+  "ref": "parity.json",
+  "rows": 60,
+  "threads": 4,
+  "ubatch": 512,
+  "used_nextn_fastpath": 0,
+  "hardware": "AMD Ryzen 9 9900X (Windows 11 x64, AVX2, 4 threads)"
+}

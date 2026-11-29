@@ -1,0 +1,25 @@
+{
+  "format_version": 1,
+  "head_file": "head.lchd",
+  "head_type": "pointer",
+  "pooling": "none",
+  "activation": "softmax",
+  "max_state_tokens": 384,
+  "special_tokens": {
+    "state_prefix": "<|fim_prefix|>",
+    "question_prefix": "<|fim_middle|>",
+    "opt_start": "<|box_start|>",
+    "opt_end": "<|box_end|>",
+    "decide": "<|fim_suffix|>"
+  },
+  "labels": [
+    "Yes",
+    "No"
+  ],
+  "tasks": {
+    "chat_question": "The last Korean chat message was sent to the phone owner (나). Does it ask 나 a genuine question that needs an answer? Rhetorical questions, self-talk about the sender's own matters, unfinished story fragments, and questions aimed at someone else in a group chat do not count.",
+    "chat_request": "The last Korean chat message was sent to the phone owner (나). Does it ask 나 to do something? Joking or exclamatory commands, story fragments, the sender's own promises, and requests aimed at someone else in a group chat do not count. A request split across several consecutive messages counts.",
+    "notif_promo": "Is this Korean phone notification mainly trying to pull the user into the app for the sender's benefit, such as ads, discounts, coupons, events, points to claim, recommendations, or engagement nudges?",
+    "notif_timely": "Does the user need to see or act on this Korean phone notification today? Fake urgency in ads does not count."
+  }
+}

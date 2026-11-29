@@ -1,0 +1,57 @@
+{
+  "agree": 62,
+  "buffers": {
+    "compute_bytes": 45403340,
+    "kv_recurrent_bytes": 12582912,
+    "model_bytes": 518332088,
+    "output_bytes": 1981808
+  },
+  "command": "parity",
+  "flips": [
+    {
+      "cpp": [
+        0.16825170814990997,
+        0.8317483067512512
+      ],
+      "pt": [
+        0.5856032371520996,
+        0.4143967926502228
+      ],
+      "row": 16,
+      "task": "information_question",
+      "text": "거기 어떻게 가는지 알려주실 수 있나요?"
+    },
+    {
+      "cpp": [
+        0.1718805581331253,
+        0.8281194567680359
+      ],
+      "pt": [
+        0.8833452463150024,
+        0.11665473878383636
+      ],
+      "row": 38,
+      "task": "information_question",
+      "text": "거기 비밀번호가 뭔가요?"
+    }
+  ],
+  "head": "kev-v2.lchd",
+  "ids_checked": 64,
+  "ids_match": 64,
+  "load_ms": 1520.8995999991894,
+  "max_logit_diff": 2.662911891937256,
+  "max_prob_diff": 0.7114647179841995,
+  "mean_ms_per_row": 78.07523650829754,
+  "mean_prob_diff": 0.02702826006674286,
+  "median_ms_per_row": 72.76120000332594,
+  "mode": "cow",
+  "model": "kev-ko-Q4_K_M.gguf",
+  "prefix_cache_hits": 32,
+  "prefix_cache_misses": 32,
+  "ref": "pt_reference.json",
+  "rows": 64,
+  "threads": 4,
+  "ubatch": 512,
+  "used_nextn_fastpath": 1,
+  "hardware": "AMD Ryzen 9 9900X (Windows 11 x64, AVX2, 4 threads)"
+}
